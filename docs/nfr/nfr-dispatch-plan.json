@@ -1,0 +1,286 @@
+{
+  "review_scope": {
+    "mode": "full",
+    "baseline": "d20fb65b45424d895c48e47f04f50c87f8521a2c",
+    "baseline_time": "2026-12-07",
+    "change_source": "committed",
+    "spec": null,
+    "spec_note": "工作区无产品 spec，按 nfr-dispatch L0 影子评审以代码触点裁定；档位取 org-standards/tiers.example.yaml 默认值",
+    "touchpoints_policy": {
+      "path": "org-standards/touchpoints.example.yaml (skill bundle)",
+      "version": "0.3.0",
+      "scope": "changed-lines",
+      "note": "仓库未提供 org-standards/touchpoints.yaml，使用能力包示例规则；确定性 MVP 漏激活项由人工按代码证据 override"
+    },
+    "declared_signals": {
+      "deploys_to_production": true,
+      "new_public_endpoint": true,
+      "sensitive_field_touched": false,
+      "model_or_prompt_changed": false,
+      "new_write_tool": false,
+      "agent_runtime_changed": false
+    }
+  },
+  "plan": [
+    {
+      "skill": "nfr-unit-test",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "machine",
+        "detail": "src/ 下 21 个 TS/TSX 代码文件；无单元测试运行器与 test 脚本"
+      },
+      "tier": "T1",
+      "focus": {
+        "changed": [
+          "src/state/orderReducer.ts",
+          "src/hooks/useViewRoute.ts",
+          "src/hooks/useElderlyMode.ts",
+          "src/lib/utils.ts",
+          "src/i18n.ts"
+        ],
+        "related": [
+          "e2e/*.spec.ts",
+          "package.json"
+        ],
+        "risk": "核心状态转换与降级逻辑无单元级回归保护"
+      },
+      "depends_on": [],
+      "rerun_on": [
+        "src/** 或 e2e/** 再变更",
+        "新增测试运行器/测试文件"
+      ]
+    },
+    {
+      "skill": "nfr-reliability",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "machine",
+        "detail": "确定性 MVP 命中 requests./dependency_manifest，但经人工核验为误报（ServiceSheet 的 requests 是本地数组，package.json 是依赖清单）；真实可靠性面为 localStorage/crypto 降级与可选 Express 生命周期"
+      },
+      "tier": "R1",
+      "focus": {
+        "changed": [
+          "src/hooks/useElderlyMode.ts",
+          "src/lib/utils.ts",
+          "src/App.tsx",
+          "server/src/index.ts"
+        ],
+        "related": [
+          "src/state/orderReducer.ts",
+          "src/components/CheckoutView.tsx",
+          "e2e/accessibility-toggles.spec.ts"
+        ],
+        "risk": "降级路径无测试、异常被吞、取消/支付状态机金额不一致、可选服务无优雅关闭"
+      },
+      "depends_on": [],
+      "rerun_on": [
+        "src/hooks/**、src/lib/**、server/** 再变更"
+      ]
+    },
+    {
+      "skill": "nfr-performance",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "machine",
+        "detail": "确定性 MVP 为 skip-rule-missed（无循环内 IO/N+1 触点）；人工按全仓基线启用 P2 静态热点审查：菜品列表渲染、远程字体、图片资源、无界集合"
+      },
+      "tier": "P2",
+      "focus": {
+        "changed": [
+          "src/components/MenuView.tsx",
+          "src/data/menu.ts",
+          "src/state/orderReducer.ts",
+          "src/index.css"
+        ],
+        "related": [
+          "vite.config.ts",
+          "tailwind.config.js"
+        ],
+        "risk": "远程 Google Fonts 阻塞首屏、图片/JS 体积、列表无上限、无性能预算"
+      },
+      "depends_on": [],
+      "rerun_on": [
+        "新增列表/图片/查询或对外接口",
+        "新增构建产物"
+      ]
+    },
+    {
+      "skill": "nfr-security",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "machine",
+        "detail": "用户输入（搜索框）、深链接桌台绑定、依赖清单变更；无鉴权面/密钥/敏感字段"
+      },
+      "tier": "S1",
+      "focus": {
+        "changed": [
+          "src/App.tsx",
+          "src/components/MenuView.tsx",
+          "server/src/index.ts",
+          ".github/workflows/deploy-pages.yml"
+        ],
+        "related": [
+          "index.html",
+          "package.json"
+        ],
+        "risk": "深链接桌台冒用、无 CVE 门禁、GitHub Actions 未 SHA 固定、无 CSP"
+      },
+      "depends_on": [],
+      "rerun_on": [
+        "新增用户输入/鉴权/敏感数据/依赖变更"
+      ]
+    },
+    {
+      "skill": "nfr-observability",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "machine",
+        "detail": "所有新增/变更代码路径；无日志/指标/trace 基础设施"
+      },
+      "tier": "O1",
+      "focus": {
+        "changed": [
+          "src/main.tsx",
+          "src/App.tsx",
+          "src/hooks/useElderlyMode.ts",
+          "src/lib/utils.ts",
+          "src/state/orderReducer.ts"
+        ],
+        "related": [
+          "index.html",
+          "server/src/index.ts"
+        ],
+        "risk": "无顶层错误兜底、降级 catch 静默、无业务指标"
+      },
+      "depends_on": [
+        "nfr-reliability",
+        "nfr-security"
+      ],
+      "rerun_on": [
+        "新增错误路径/降级路径/业务动作"
+      ]
+    },
+    {
+      "skill": "nfr-integration-test",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "declared",
+        "detail": "公共 URL hash 路由与 localStorage key 构成对外契约；仓库无 nfr/compat-impact.yaml。确定性 MVP 为 skip-declared-signal-absent（new_public_endpoint 未标注），人工按契约证据 override"
+      },
+      "tier": "I1",
+      "focus": {
+        "changed": [
+          "src/hooks/useViewRoute.ts",
+          "src/App.tsx",
+          "src/hooks/useElderlyMode.ts",
+          "src/i18n.ts"
+        ],
+        "related": [
+          "e2e/view-routing.spec.ts",
+          "e2e/accessibility-toggles.spec.ts",
+          "AGENTS.md",
+          "docs/agent-release.md",
+          "vite.config.ts"
+        ],
+        "risk": "契约无机器可读正本、无 compat 声明、E2E 未跑 built artifact、hash 导航行为不一致"
+      },
+      "depends_on": [
+        "nfr-reliability",
+        "nfr-performance",
+        "nfr-security"
+      ],
+      "rerun_on": [
+        "路由/localStorage 契约变更",
+        "新增契约工件或兼容性声明"
+      ]
+    },
+    {
+      "skill": "nfr-release",
+      "enabled": true,
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "evidence": {
+        "class": "declared",
+        "detail": "deploys_to_production=true：.github/workflows/deploy-pages.yml 在 push main 时发布 GitHub Pages。确定性 MVP 为 skip-declared-signal-absent，人工按部署工作流证据 override"
+      },
+      "tier": "G1",
+      "focus": {
+        "changed": [
+          ".github/workflows/deploy-pages.yml",
+          "package.json",
+          "docs/agent-release.md"
+        ],
+        "related": [
+          "package-lock.json",
+          "pnpm-lock.yaml",
+          "pnpm-workspace.yaml",
+          "vite.config.ts"
+        ],
+        "risk": "无测试门禁、无人工推进、无灰度/回滚判据、版本不可追溯、依赖源漂移"
+      },
+      "depends_on": [
+        "nfr-observability",
+        "nfr-security"
+      ],
+      "rerun_on": [
+        "发布工作流/部署配置/版本号/依赖锁文件变更"
+      ]
+    },
+    {
+      "skill": "nfr-agent-quality",
+      "enabled": false,
+      "skip": "skip-verified-no-touchpoint",
+      "evidence": {
+        "class": "machine",
+        "detail": "src/server/e2e/package.json 中模型/prompt/tool/agent loop/RAG/memory/eval 关键词 0 命中；依赖无 AI SDK；非 AI Agent 产品"
+      },
+      "tier": "N1",
+      "review_scope": {
+        "mode": "full",
+        "fallback": false
+      },
+      "focus": {
+        "changed": [],
+        "related": [],
+        "risk": null
+      },
+      "depends_on": [],
+      "rerun_on": [
+        "新增模型调用/prompt/tool/agent loop/RAG/eval 代码"
+      ]
+    }
+  ],
+  "conflicts": [],
+  "notes": [
+    "无 spec §8 声明，档位取 org-standards/tiers.example.yaml 默认值（T1/I1/O1/R1/P2/G1/S1/N1），不代表产品已声明这些档位。",
+    "确定性 MVP 未命中 integration-test/release/performance 的路径规则；已按部署工作流、公共 hash 契约与全仓静态审查证据人工 override，并保留 skip 语义供对账。",
+    "nfr-reliability 的 machine 命中含误报（ServiceSheet 的 requests 本地数组、package.json 依赖清单）；本报告以人工核验后的真实触点为准。",
+    "数据变更子维（migrations/schema/SQL）未命中，跳过；无外部 RPC/DB/MQ/HTTP client，超时/重试/熔断/幂等子项 N/A。"
+  ]
+}
